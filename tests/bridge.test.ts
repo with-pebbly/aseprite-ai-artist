@@ -150,6 +150,41 @@ test("a reconnecting plugin replaces the old one instead of being locked out", a
   second.close();
 });
 
+test("a new plugin socket does not inherit the previous socket's hello", async () => {
+  // Regression (#16): Aseprite reconnected but stalled behind a permission
+  // dialog before sending hello, and `doctor` still showed the old hello.
+  const first = await fakePlugin(() => ({}));
+  const c = client();
+  assert.ok(await c.waitForPlugin(3_000));
+  assert.equal(c.hello?.asepriteVersion, "1.3.17");
+
+  // Watch the raw control stream: the state broadcast for the new socket is
+  // the event under test, so await it rather than a guessed delay.
+  const watcher = new WebSocket(`ws://127.0.0.1:${CONTROL_PORT}`);
+  const replaced = Promise.withResolvers<{ pluginConnected: boolean; hello: unknown }>();
+  let silent: WebSocket | null = null;
+  watcher.on("message", (raw) => {
+    const frame = JSON.parse(raw.toString()) as { type?: string; pluginConnected: boolean; hello: unknown };
+    if (frame.type !== "bridge_state") return;
+    if (!silent) {
+      // Initial snapshot: the hello-sending plugin is attached. Now replace it
+      // with a socket that never says hello.
+      silent = new WebSocket(`ws://127.0.0.1:${PLUGIN_PORT}`);
+      return;
+    }
+    replaced.resolve(frame);
+  });
+
+  const state = await replaced.promise;
+  assert.equal(state.pluginConnected, true);
+  assert.equal(state.hello, null);
+
+  watcher.close();
+  c.close();
+  first.close();
+  (silent as WebSocket | null)?.close();
+});
+
 test("a dropped bridge fails in-flight calls immediately, not on their own timeout", async () => {
   // Letting each call wait out its 20s timeout makes a known disconnect read to
   // an agent as "Aseprite is slow" — and slow is the reading that makes it try

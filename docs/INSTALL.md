@@ -246,6 +246,14 @@ Either will stop the extension from connecting until dismissed. If this is the
 very first time Aseprite has run on this machine, open it once and dismiss
 whatever it asks before installing.
 
+**The same "Allow" dialog keeps coming back** — on first load Aseprite asks
+before the extension writes its status file and before it opens
+`ws://127.0.0.1:9931`. A one-time "Allow" is not remembered, so every reconnect
+asks again. Tick **give full trust** to this script in the dialog, then restart
+Aseprite. Start the bridge (any agent tool call, or `npx @pebbly/aseprite-ai-artist doctor`)
+before Aseprite so the first connect succeeds; if Aseprite is already open,
+click its window once to trigger a reconnect.
+
 **The agent draws nothing and reports success** — it is editing files on disk
 instead of the live window. That should be impossible: every tool refuses with
 `not_connected` and `doNotFallBackToDisk`. If you see it, please open an issue

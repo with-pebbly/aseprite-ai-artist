@@ -43,6 +43,14 @@ local ws = nil
 local connected = false
 local connecting = false
 local connecting_ticks = 0
+-- True only while connect() is on the stack. Distinct from `connecting`, which
+-- the timeout path resets: Aseprite's script-security dialog is modal and pumps
+-- events from inside ws:connect(), so the reconnect Timer keeps ticking under
+-- it. Without this guard a tick re-enters connect(), opens another dialog, and
+-- the nesting ends in `C stack overflow` (issue #16).
+local in_connect = false
+-- Read once: every C call made from deep inside nested dialogs is a liability.
+local ASEPRITE_VERSION = tostring(app.version)
 local reconnect_timer = nil
 -- Bumped on every connect attempt; events carrying an older value are stale.
 local ws_generation = 0
@@ -4118,7 +4126,7 @@ local function send_hello()
     type = "hello",
     protocol = PROTOCOL_VERSION,
     extensionVersion = EXTENSION_VERSION,
-    asepriteVersion = tostring(app.version),
+    asepriteVersion = ASEPRITE_VERSION,
     features = FEATURES,
   })
 end
@@ -4181,7 +4189,8 @@ handle_socket_event = function(messageType, data)
 end
 
 local function connect()
-  if connected or connecting then return end
+  if connected or connecting or in_connect then return end
+  in_connect = true
   connecting = true
   connecting_ticks = 0
   ws_generation = ws_generation + 1
@@ -4195,6 +4204,7 @@ local function connect()
     }
     ws:connect()
   end)
+  in_connect = false
 
   if not ok then
     connecting = false
@@ -4210,7 +4220,9 @@ local function start_timer()
   reconnect_timer = Timer{
     interval = CONFIG.reconnect_tick,
     ontick = function()
-      if connected then return end
+      -- A permission dialog raised by connect() is still open: neither count
+      -- it against the handshake timeout nor dial again underneath it.
+      if connected or in_connect then return end
       if connecting then
         connecting_ticks = connecting_ticks + 1
         if connecting_ticks >= CONFIG.connect_max_ticks then
@@ -4247,7 +4259,7 @@ local function write_status(state)
       state = state,
       version = EXTENSION_VERSION,
       protocol = PROTOCOL_VERSION,
-      aseprite = tostring(app.version),
+      aseprite = ASEPRITE_VERSION,
       port = CONFIG.port,
       at = os.time(),
     }))

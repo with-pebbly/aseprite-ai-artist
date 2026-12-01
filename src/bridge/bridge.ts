@@ -114,6 +114,10 @@ export class Bridge {
       this.plugin.close();
     }
     this.plugin = socket;
+    // The previous socket's hello describes a link that is gone. Keeping it
+    // makes `doctor` report the extension as ready for a socket that has not
+    // said hello yet — and may never, if Aseprite is stuck behind a dialog.
+    this.hello = null;
     this.since = Date.now();
 
     socket.on("message", (raw) => this.onPluginMessage(raw.toString()));
