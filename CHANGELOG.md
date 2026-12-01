@@ -6,6 +6,22 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.8.5] — 2026-12-01
+
+### Fixed
+
+- Extension: clicking "Allow" on Aseprite's script-security dialog no longer
+  stacks dialogs until `C stack overflow`. The reconnect timer kept ticking
+  under the modal dialog and re-entered the connect; it now waits for the
+  open attempt to return (#16).
+- Bridge: a new plugin socket drops the previous socket's hello, so `doctor`
+  no longer reports the extension ready for a link that has not said hello.
+
+### Changed
+
+- INSTALL troubleshooting: a one-time "Allow" re-prompts on every reconnect;
+  tick "give full trust" on first run.
+
 ## [0.8.4] — 2026-11-24
 
 ### Added
