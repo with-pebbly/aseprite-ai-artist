@@ -32,7 +32,7 @@ Linux `~/.config/aseprite`.
 npx @pebbly/aseprite-ai-artist install --all --agents
 ```
 
-Writes config for Claude Code, Codex, Gemini CLI, Cursor, OpenCode, VS Code
+Writes config for Claude Code, Codex, Gemini CLI, Cursor, OpenCode, Pi, VS Code
 and Windsurf, and adds an `AGENTS.md` section for the clients that read one.
 Existing config files are backed up first (`.bak-<timestamp>`), and `--dry-run`
 prints the change without making it.
@@ -50,6 +50,7 @@ the rest), `aseprite:brief`, `aseprite:concept`, `aseprite:new`, `aseprite:palet
 | Claude Code (plugin) | `/aseprite:draw` — plugin skills |
 | omp (plugin) | `/aseprite:draw` — commands from the omp extension |
 | OpenCode (plugin) | `/aseprite:draw` — commands from the OpenCode plugin |
+| Pi (package) | `/aseprite:draw` — commands from the Pi extension; the skills also load as native Pi skills |
 | Gemini CLI, Cursor, other prompt-aware MCP clients | MCP prompt `aseprite:draw` |
 | Codex, and any client without prompts | resource `skill://draw`; the server instructions list the names |
 
@@ -109,6 +110,39 @@ omp copies the tree into its plugin cache, so after changing it run
 `omp plugin marketplace update aseprite-ai-artist` and
 `omp plugin install --force aseprite@aseprite-ai-artist`, then restart
 the session.
+
+### Pi
+
+Pi installs this repository as a package:
+
+```bash
+pi install npm:@pebbly/aseprite-ai-artist
+```
+
+The package brings the whole setup in one install: the fourteen skills in
+`skills/` load as native Pi skills, and the extension in `pi/` (declared in
+`package.json` under `pi.extensions`) registers the MCP server, the
+`/aseprite:*` commands from the same `SKILL.md` files, and the two hooks —
+the bridge status on the first prompt and the once-per-session nudge to `look`
+after a mutating call.
+
+From a checkout, install the directory instead:
+
+```bash
+pi install /path/to/aseprite-ai-artist
+```
+
+The extension registers the server as `aseprite-ai-artist`; a `mcp.json` entry
+with the same name takes precedence, so this also wires the server alone, for
+setups that should not load the package's skills:
+
+```bash
+npx @pebbly/aseprite-ai-artist install pi
+```
+
+Writes `mcpServers.aseprite-ai-artist` into `~/.pi/agent/mcp.json` (or
+`.pi/mcp.json` with `--project`). Pi does not surface MCP prompts, so without
+the package the workflows reach the model as `skill://` resources, like Codex.
 
 ### Codex CLI
 
@@ -182,9 +216,9 @@ npx @pebbly/aseprite-ai-artist install codex --headless --aseprite /path/to/asep
 
 Writes `ASEPRITE_AI_HEADLESS=1` (and `ASEPRITE_PATH`) into the client config.
 The server then runs one batch Aseprite (`aseprite -b`) itself; neither the
-extension nor the bridge is involved. For the Claude Code, omp and OpenCode
-plugins, set `ASEPRITE_AI_HEADLESS=1` — and `ASEPRITE_PATH` if Aseprite is not in
-a standard place — in the environment the agent is started from.
+extension nor the bridge is involved. For the Claude Code, omp, OpenCode and
+Pi installs, set `ASEPRITE_AI_HEADLESS=1` — and `ASEPRITE_PATH` if Aseprite is
+not in a standard place — in the environment the agent is started from.
 
 One variable belongs to Aseprite itself: `lua.run` refuses unless the Aseprite
 process carries `ASEPRITE_AI_ALLOW_LUA=1`. A headless server passes it to the

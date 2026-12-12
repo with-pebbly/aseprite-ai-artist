@@ -91,6 +91,24 @@ test("install defaults a non-object mcp / mcp.servers to an empty object", () =>
   }
 });
 
+test("pi is a client, with Pi's own config locations", () => {
+  assert.ok(CLIENTS.includes("pi"));
+  assert.equal(configPath("pi", base(scratch(), { scope: "user" })), path.join(homedir(), ".pi", "agent", "mcp.json"));
+  assert.equal(configPath("pi", base("/project")), path.join("/project", ".pi", "mcp.json"));
+});
+
+test("install writes the mcpServers entry Pi reads", () => {
+  const dir = scratch();
+  const result = install("pi", base(dir));
+  assert.equal(result.written, true);
+  assert.equal(result.file, path.join(dir, ".pi", "mcp.json"));
+  const doc = JSON.parse(readFileSync(path.join(dir, ".pi", "mcp.json"), "utf8"));
+  assert.deepEqual(doc.mcpServers["aseprite-ai-artist"], {
+    command: "npx",
+    args: ["-y", "@pebbly/aseprite-ai-artist@latest", "serve"],
+  });
+});
+
 test("dry run returns the entry and writes nothing", () => {
   const dir = scratch();
   const result = install("opencode", base(dir, { dryRun: true }));

@@ -1,0 +1,9 @@
+{
+  "//": "Pi — ~/.pi/agent/mcp.json for user scope, .pi/mcp.json for a project. Prefer `pi install npm:@pebbly/aseprite-ai-artist`: the package brings the MCP server, the /aseprite:* commands, the skills and the hooks in one install (see docs/INSTALL.md).",
+  "mcpServers": {
+    "aseprite-ai-artist": {
+      "command": "npx",
+      "args": ["-y", "@pebbly/aseprite-ai-artist@latest", "serve"]
+    }
+  }
+}

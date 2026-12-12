@@ -12,9 +12,9 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { packageRoot } from "./lib/version.js";
 
-export type ClientId = "claude" | "codex" | "gemini" | "cursor" | "vscode" | "windsurf" | "opencode";
+export type ClientId = "claude" | "codex" | "gemini" | "cursor" | "vscode" | "windsurf" | "opencode" | "pi";
 
-export const CLIENTS: ClientId[] = ["claude", "codex", "gemini", "cursor", "vscode", "windsurf", "opencode"];
+export const CLIENTS: ClientId[] = ["claude", "codex", "gemini", "cursor", "vscode", "windsurf", "opencode", "pi"];
 
 export interface InstallOptions {
   scope: "user" | "project";
@@ -61,6 +61,10 @@ export function configPath(client: ClientId, opts: InstallOptions): string {
       return opts.scope === "user"
         ? path.join(process.env.XDG_CONFIG_HOME ?? path.join(home, ".config"), "opencode", "opencode.json")
         : path.join(project, ".opencode", "opencode.json");
+    case "pi":
+      return opts.scope === "user"
+        ? path.join(home, ".pi", "agent", "mcp.json")
+        : path.join(project, ".pi", "mcp.json");
   }
 }
 

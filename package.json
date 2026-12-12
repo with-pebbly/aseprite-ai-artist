@@ -1,7 +1,7 @@
 {
   "name": "@pebbly/aseprite-ai-artist",
   "version": "0.8.5",
-  "description": "Agent-native control layer for Aseprite. MCP server (2025-11-25 spec, designed forward to 2026-07-28) + cross-agent skills for Claude Code, omp, Codex, Gemini CLI and Cursor.",
+  "description": "Agent-native control layer for Aseprite. MCP server (2025-11-25 spec, designed forward to 2026-07-28) + cross-agent skills for Claude Code, omp, OpenCode, Pi, Codex, Gemini CLI and Cursor.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -23,6 +23,7 @@
     "hooks",
     "omp",
     "opencode",
+    "pi",
     "knowledge",
     "templates",
     "examples",
@@ -50,14 +51,16 @@
     "codex",
     "gemini-cli",
     "cursor",
-    "opencode"
+    "opencode",
+    "pi",
+    "pi-package"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test --experimental-strip-types tests/color.test.ts tests/palettes.test.ts tests/render.test.ts tests/grid.test.ts tests/png.test.ts tests/text.test.ts tests/bridge.test.ts tests/server.test.ts tests/rules.test.ts tests/cli.test.ts tests/install.test.ts tests/launcher.test.ts tests/omp.test.ts tests/opencode.test.ts tests/headless.test.ts",
+    "test": "node --test --experimental-strip-types tests/color.test.ts tests/palettes.test.ts tests/render.test.ts tests/grid.test.ts tests/png.test.ts tests/text.test.ts tests/bridge.test.ts tests/server.test.ts tests/rules.test.ts tests/cli.test.ts tests/install.test.ts tests/launcher.test.ts tests/omp.test.ts tests/opencode.test.ts tests/pi.test.ts tests/headless.test.ts",
     "lint": "tsc -p tsconfig.json --noEmit",
     "prepublishOnly": "pnpm run clean && pnpm run build",
     "test:extension": "aseprite -b --script-param root=. --script tests/extension.test.lua",
@@ -69,6 +72,15 @@
   "omp": {
     "extensions": [
       "./omp/aseprite-ai-artist.mjs"
+    ]
+  },
+  "pi": {
+    "extensions": [
+      "./pi/aseprite-ai-artist.mjs"
+    ],
+    "skills": [
+      "./skills",
+      "!skills/README.md"
     ]
   },
   "dependencies": {

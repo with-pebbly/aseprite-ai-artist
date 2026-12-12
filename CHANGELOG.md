@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- Pi support. `pi install npm:@pebbly/aseprite-ai-artist` (or a checkout
+  path) loads the fourteen skills as native Pi skills, and the new `pi/`
+  extension registers the `/aseprite:*` commands, the MCP server and the two
+  hooks — the same parity the Claude Code, omp and OpenCode plugins give.
+  `install pi` writes the server alone into `~/.pi/agent/mcp.json`
+  (`.pi/mcp.json` with `--project`), and joins `--all`.
+
 ## [0.8.5] — 2026-12-01
 
 ### Fixed
