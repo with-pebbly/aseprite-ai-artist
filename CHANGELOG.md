@@ -6,16 +6,19 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-13
+
 ### Added
 
-- Pi support. `pi install npm:@pebbly/aseprite-ai-artist` (or a checkout
+- Pi support (#18, thanks @asaintsever).
+  `pi install npm:@pebbly/aseprite-ai-artist` (or a checkout
   path) loads the fourteen skills as native Pi skills, and the new `pi/`
   extension registers the `/aseprite:*` commands, the MCP server and the two
   hooks — the same parity the Claude Code, omp and OpenCode plugins give.
   `install pi` writes the server alone into `~/.pi/agent/mcp.json`
   (`.pi/mcp.json` with `--project`), and joins `--all`. Both declare the
   tools with `direct` exposure, so `look` images reach the model instead of
-  stopping inside a `codemode` script.
+  stopping inside a `codemode` script. Verified against Pi 1.10.0.
 
 ## [0.8.5] — 2026-12-01
 
