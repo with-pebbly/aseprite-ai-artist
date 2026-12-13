@@ -117,6 +117,9 @@ function installJson(client: ClientId, file: string, opts: InstallOptions): Inst
   if (Object.keys(opts.env).length > 0) entry.env = opts.env;
   // VS Code wants an explicit transport marker.
   if (client === "vscode") entry.type = "stdio";
+  // Pi defaults MCP tools to `codemode` scripts, where `look` images do not
+  // reach the model; the Pi extension registers the server the same way.
+  if (client === "pi") entry.exposure = "direct";
 
   const next = { ...existing, [key]: { ...servers, [SERVER_KEY]: entry } };
 

@@ -141,8 +141,11 @@ npx @pebbly/aseprite-ai-artist install pi
 ```
 
 Writes `mcpServers.aseprite-ai-artist` into `~/.pi/agent/mcp.json` (or
-`.pi/mcp.json` with `--project`). Pi does not surface MCP prompts, so without
-the package the workflows reach the model as `skill://` resources, like Codex.
+`.pi/mcp.json` with `--project`). Both the entry and the extension set
+`"exposure": "direct"`: Pi otherwise reaches MCP tools only through `codemode`
+scripts, and a `look` image would not reach the model. Pi does not surface MCP
+prompts, so without the package the workflows reach the model as `skill://`
+resources, like Codex.
 
 ### Codex CLI
 

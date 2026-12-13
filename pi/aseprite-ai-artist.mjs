@@ -71,6 +71,11 @@ export default function asepriteAiArtist(pi) {
   try {
     pi.registerMcpServer("aseprite-ai-artist", {
       ...serverConfig(),
+      // Pi reaches MCP tools through `codemode` scripts unless told otherwise,
+      // and a `look` image only reaches the model from a direct call. The
+      // eighteen tools are declared like built-ins; `install pi` writes the
+      // same exposure into mcp.json.
+      exposure: "direct",
       description:
         "Draw and animate pixel art in a live Aseprite window: batch drawing, palettes, tiles, animation, review and export.",
     });

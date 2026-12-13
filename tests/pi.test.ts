@@ -47,6 +47,8 @@ test("the extension registers the MCP server from the package tree", () => {
   assert.equal(servers.length, 1);
   const { name, config } = servers[0]!;
   assert.equal(name, "aseprite-ai-artist");
+  // Pi's default `codemode` exposure keeps `look` images away from the model.
+  assert.equal(config.exposure, "direct");
   const args = config.args as string[];
   assert.equal(args[args.length - 1], "serve");
   // From a checkout the launcher builds on first use; the registry is the

@@ -106,6 +106,7 @@ test("install writes the mcpServers entry Pi reads", () => {
   assert.deepEqual(doc.mcpServers["aseprite-ai-artist"], {
     command: "npx",
     args: ["-y", "@pebbly/aseprite-ai-artist@latest", "serve"],
+    exposure: "direct",
   });
 });
 
