@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 // @ts-ignore — plain .mjs on purpose: Pi loads it from a git clone with no build step.
 import extension, { isPixelMutation } from "../pi/aseprite-ai-artist.mjs";
 // @ts-ignore
@@ -55,7 +56,8 @@ test("the extension registers the MCP server from the package tree", () => {
   // fallback when the package tree is incomplete.
   assert.ok(config.command === process.execPath || config.command === "npx");
   if (config.command === process.execPath) {
-    assert.ok(args[0].endsWith("bin/aseprite-ai-artist.mjs"), "runs the shipped launcher");
+    const launcher = fileURLToPath(new URL("../bin/aseprite-ai-artist.mjs", import.meta.url));
+    assert.equal(args[0], launcher, "runs the shipped launcher");
   }
 });
 
