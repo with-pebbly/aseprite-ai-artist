@@ -1,9 +1,10 @@
 /**
  * Shared text and the skill-command loader, kept in one file so harnesses do
- * not drift. Three harnesses read it: Claude Code runs the scripts next to
+ * not drift. Four harnesses read it: Claude Code runs the scripts next to
  * this file from `hooks.json`, omp loads `omp/aseprite-ai-artist.mjs` as an
- * extension, and OpenCode loads `opencode/index.mjs` as a plugin. The wording
- * and the probe must not drift between them.
+ * extension, OpenCode loads `opencode/index.mjs` as a plugin, and Pi loads
+ * `pi/aseprite-ai-artist.mjs` as an extension. The wording and the probe must
+ * not drift between them.
  */
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -59,9 +60,10 @@ const SKILLS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..",
  * Command definitions for every skill, consumed by the harnesses that cannot
  * derive `/aseprite:<name>` from the skills themselves. Claude Code and MCP
  * clients already surface the workflows as `/aseprite:<name>` prompts, but omp
- * lists plugin skills as `/skill:<name>` and OpenCode lists them as bare
- * `skill://<name>` skills — so omp and OpenCode both register these names as
- * commands, from the same SKILL.md files.
+ * lists plugin skills as `/skill:<name>`, OpenCode lists them as bare
+ * `skill://<name>` skills, and Pi lists package skills as `/skill:<name>` —
+ * so omp, OpenCode and Pi all register these names as commands, from the same
+ * SKILL.md files.
  */
 export function loadSkillCommands(dir = SKILLS_DIR) {
   const commands = [];

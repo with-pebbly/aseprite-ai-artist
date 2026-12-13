@@ -1,11 +1,12 @@
 /**
  * Skills, served over MCP.
  *
- * Claude Code reads `skills/` out of the plugin directory directly. Codex,
- * Gemini CLI and Cursor have no such concept — so without this, everyone except
- * Claude Code gets raw tools and none of the craft that makes the tools produce
- * decent sprites. Serving the same markdown as MCP resources *and* MCP prompts
- * closes that gap with one source of truth on disk.
+ * Claude Code reads `skills/` out of the plugin directory directly, and Pi
+ * discovers it from an installed package. Codex, Gemini CLI and Cursor have no
+ * such concept — so without this, those clients get raw tools and none of the
+ * craft that makes the tools produce decent sprites. Serving the same markdown
+ * as MCP resources *and* MCP prompts closes that gap with one source of truth
+ * on disk.
  *
  * Resources are the discovery surface (an agent can list and read them at will);
  * prompts are the invocation surface (they show up as slash commands in clients

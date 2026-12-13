@@ -10,7 +10,7 @@
     },
     "//#test": {
       "dependsOn": ["//#build"],
-      "inputs": ["src/**", "tests/**", "extension/**", "skills/**", "rules/**", "hooks/**", "omp/**", "knowledge/**"]
+      "inputs": ["src/**", "tests/**", "extension/**", "skills/**", "rules/**", "hooks/**", "omp/**", "opencode/**", "pi/**", "knowledge/**"]
     },
     "check": {
       "inputs": ["src/**", "prompts/**", "generations/**", "package.json", "$TURBO_ROOT$/CHANGELOG.md"]

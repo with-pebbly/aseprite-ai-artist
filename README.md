@@ -31,8 +31,8 @@ after every step, and at the end tells you what it compromised on.
 
 You stay in charge. Don't like the helmet? Ctrl+Z, or just say so.
 
-Works with **Claude Code, omp, OpenCode, Codex CLI, Gemini CLI, Cursor, VS Code
-and Windsurf**. Best results so far: **Claude Opus 5.5**.
+Works with **Claude Code, omp, OpenCode, Pi, Codex CLI, Gemini CLI, Cursor, VS
+Code and Windsurf**. Best results so far: **Claude Opus 5.5**.
 
 ## 🚀 Install
 
@@ -74,6 +74,18 @@ omp plugin install aseprite@aseprite-ai-artist
 npx @pebbly/aseprite-ai-artist install opencode
 opencode plugin add github:with-pebbly/aseprite-ai-artist#main::path:opencode
 ```
+
+</details>
+
+<details>
+<summary><b>Pi</b></summary>
+
+```bash
+pi install npm:@pebbly/aseprite-ai-artist
+```
+
+The package brings the MCP server, the `/aseprite:*` workflows, the skills and
+the hooks in one install. Server only? `npx @pebbly/aseprite-ai-artist install pi`.
 
 </details>
 

@@ -7,7 +7,8 @@ They are served from this one directory, under the same `aseprite:<name>`
 names everywhere:
 
 - **Claude Code** loads them as plugin skills (`/aseprite:draw`); **omp** gets
-  the same commands from the plugin's omp extension.
+  the same commands from the plugin's omp extension; **Pi** loads them as
+  native skills and gets the same commands from its extension.
 - **Any MCP client** reads them as `skill://<name>` resources and can invoke
   them as MCP prompts named `aseprite:<name>` — so Codex, Gemini CLI and Cursor
   get the same workflows.
