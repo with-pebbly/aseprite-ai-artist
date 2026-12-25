@@ -349,6 +349,30 @@ local function preserving_site(fn)
   return result
 end
 
+-- Open one file as one document, or return nil.
+--
+-- Not app.open: it leaves "is this part of a sequence?" undecided, so `1.png`
+-- next to `2.png` raises a modal and hangs until somebody clicks — and in batch
+-- mode, with nobody to ask, silently loads every sibling as a frame. app.open
+-- has no argument that declines, but the command underneath it does. Animated
+-- files keep all their frames; `oneframe` would have cut them to the first.
+local function open_document(path)
+  -- app.open resolved relative paths itself; the command stores what it is given.
+  if not (path:match("^[/\\]") or path:match("^%a:[/\\]")) then
+    path = app.fs.joinPath(app.fs.currentPath, path)
+  end
+  -- The command does not go through the script-security read check that app.open
+  -- does. io.open does, and it also answers "no such file" without a console.
+  local readable = io.open(path, "rb")
+  if not readable then return nil end
+  readable:close()
+
+  local before = app.sprite
+  app.command.OpenFile{ filename = path, sequence = "skip" }
+  if app.sprite == before then return nil end
+  return app.sprite
+end
+
 -- app.transaction gained a name argument in 1.3; fall back for older builds so
 -- the extension still works, just with a less descriptive undo entry.
 -- Older Aseprite builds take only `app.transaction(fn)`; 1.3 added the named
@@ -958,7 +982,7 @@ H["sprite.manage"] = function(args)
   end
 
   if op == "open" then
-    local s = app.open(need(args.path, "path"))
+    local s = open_document(need(args.path, "path"))
     if not s then fault("aseprite_error", "Aseprite could not open '" .. args.path .. "'.") end
     app.sprite = s
     return { sprite = sprite_display_name(s), id = s.id, width = s.width, height = s.height }
@@ -2744,7 +2768,7 @@ H["reference.apply"] = function(args)
 
   local path = need(args.path, "path")
 
-  -- app.open makes the reference the active sprite, and closing it again leaves
+  -- Opening a file makes the reference the active sprite, and closing it again leaves
   -- NO active sprite at all. app.transaction then refuses to run — raising a
   -- value that is not even a string, so the agent saw an unreadable error — and
   -- in the UI the user's tab had silently changed under them either way.
@@ -2753,7 +2777,7 @@ H["reference.apply"] = function(args)
   -- stranger's tab open in the user's window.
   local flat, sw, sh
   preserving_site(function()
-    local source = app.open(path)
+    local source = open_document(path)
     if not source then fault("aseprite_error", "Could not open '" .. path .. "'.") end
     local ok, err = pcall(function()
       flat = Image(source.width, source.height, ColorMode.RGB)

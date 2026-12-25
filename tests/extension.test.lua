@@ -1328,6 +1328,53 @@ end)
 -- Sprite management ops that had no coverage
 --------------------------------------------------------------------------------
 
+check("opening a numbered file loads that file alone, not its siblings as frames", function()
+  local previous = app.sprite
+  local dir = app.fs.joinPath(app.fs.tempPath, "ai-artist-open-" .. os.time())
+  app.fs.makeAllDirectories(dir)
+  local written, opened = {}, {}
+  local function path(name)
+    local full = app.fs.joinPath(dir, name)
+    written[#written + 1] = full
+    return full
+  end
+
+  local ok, err = pcall(function()
+    for i = 1, 3 do
+      local still = Sprite(4, 4, ColorMode.RGB)
+      still:saveCopyAs(path(i .. ".png"))
+      still:close()
+    end
+    -- Two of them, so the animated file has a numbered sibling too.
+    for i = 1, 2 do
+      local animated = Sprite(4, 4, ColorMode.RGB)
+      animated:newEmptyFrame()
+      animated:newEmptyFrame()
+      animated:saveCopyAs(path("walk" .. i .. ".aseprite"))
+      animated:close()
+    end
+
+    call("sprite.manage", { op = "open", path = app.fs.joinPath(dir, "1.png") })
+    opened[#opened + 1] = app.sprite
+    assertEq(app.fs.fileName(app.sprite.filename), "1.png", "opened file")
+    assertEq(#app.sprite.frames, 1, "frames of a numbered still")
+
+    call("sprite.manage", { op = "open", path = app.fs.joinPath(dir, "walk1.aseprite") })
+    opened[#opened + 1] = app.sprite
+    assertEq(#app.sprite.frames, 3, "frames of an animated file")
+
+    local missing = A.handleCommand({ id = "t", cmd = "sprite.manage",
+      args = { op = "open", path = app.fs.joinPath(dir, "nope.png") } })
+    assert(not missing.ok, "opening a missing file reported success")
+  end)
+
+  for _, s in ipairs(opened) do pcall(function() s:close() end) end
+  for _, file in ipairs(written) do os.remove(file) end
+  app.fs.removeDirectory(dir)
+  if previous then pcall(function() app.sprite = previous end) end
+  if not ok then error(err, 0) end
+end)
+
 check("sprite.manage resize_canvas changes the canvas, not the art", function()
   withMockSprite(8, 8, ColorMode.RGB, function(mock)
     call("sprite.manage", { op = "resize_canvas", width = 16, height = 12 })
