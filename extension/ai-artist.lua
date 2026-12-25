@@ -138,15 +138,28 @@ local function pixel_is_opaque(sprite, value)
 end
 
 -- Convert a Color into the raw pixel value this sprite's colour mode stores.
-local function color_to_pixel(sprite, color)
+--
+-- An indexed sprite's transparent index still has an RGB value, usually black,
+-- so a plain nearest-colour search answers "black" with "nothing" and the paint
+-- vanishes. It is skipped, except on a Background layer, where that index is an
+-- ordinary opaque colour — hence `layer`.
+local function color_to_pixel(sprite, color, layer)
   local pc = app.pixelColor
   if sprite.colorMode == ColorMode.INDEXED then
+    local hidden = not (layer and layer.isBackground) and sprite.transparentColor or nil
+    if hidden and color.alpha == 0 then return hidden end
     local pal = sprite.palettes[1]
-    local best, best_d = 0, math.huge
+    local best, best_d = nil, math.huge
     for i = 0, #pal - 1 do
-      local p = pal:getColor(i)
-      local d = (p.red - color.red) ^ 2 + (p.green - color.green) ^ 2 + (p.blue - color.blue) ^ 2
-      if d < best_d then best, best_d = i, d end
+      if i ~= hidden then
+        local p = pal:getColor(i)
+        local d = (p.red - color.red) ^ 2 + (p.green - color.green) ^ 2 + (p.blue - color.blue) ^ 2
+        if d < best_d then best, best_d = i, d end
+      end
+    end
+    if not best then
+      fault("invalid_args", "The palette's only entry is the transparent index, so nothing can be " ..
+        "painted. Add a colour with the palette tool first.")
     end
     return best
   elseif sprite.colorMode == ColorMode.GRAY then
@@ -199,6 +212,18 @@ local function snap_color_to_palette(sprite, color)
   end
   if not best then return color, 0 end
   return Color{ r = best.red, g = best.green, b = best.blue, a = color.alpha }, best_d
+end
+
+-- What painting `color` as `value` really shows on an indexed sprite, as a
+-- { from, to, deltaE } report — or nil when it is exact, erases, or the sprite
+-- is not indexed.
+local function indexed_shift(sprite, color, value)
+  if sprite.colorMode ~= ColorMode.INDEXED or color.alpha == 0 then return nil end
+  local shown = sprite.palettes[1]:getColor(value)
+  local from, to = color_to_hex(color, false), color_to_hex(shown, false)
+  if from == to then return nil end
+  local distance = delta_e(color.red, color.green, color.blue, shown.red, shown.green, shown.blue)
+  return { from = from, to = to, deltaE = math.floor(distance * 100 + 0.5) / 100 }
 end
 
 --------------------------------------------------------------------------------
@@ -1411,7 +1436,14 @@ H["draw.batch"] = function(args)
       end
       color = snapped_color
     end
-    return color_to_pixel(s, color)
+    local value = color_to_pixel(s, color, layer)
+    -- An indexed sprite can only show its palette, locked or not.
+    local shift = indexed_shift(s, color, value)
+    if shift and not seen_snap[shift.from] then
+      seen_snap[shift.from] = true
+      snapped[#snapped + 1] = shift
+    end
+    return value
   end
 
   local changed = 0
@@ -1649,6 +1681,73 @@ local function layer_name_taken(sprite, name)
   return false
 end
 
+local function same_palette(a, b)
+  if #a ~= #b then return false end
+  for i = 0, #a - 1 do
+    if a:getColor(i).rgbaPixel ~= b:getColor(i).rgbaPixel then return false end
+  end
+  return true
+end
+
+-- A cel image from `layer`, as pixels that look the same on `target_layer` of
+-- another sprite. Raw values only carry over when both sprites read them the
+-- same way: an index means whatever the palette says, and in RGB it is a
+-- near-invisible colour. Colours an indexed target lacks go into `report`.
+local function image_for_sprite(source, layer, image, target, target_layer, report, seen)
+  local indexed = source.colorMode == ColorMode.INDEXED
+  -- On a Background layer the transparent index is an opaque colour.
+  local opaque = indexed and layer.isBackground
+  if layer.isTilemap or (source.colorMode == target.colorMode and (not indexed or
+      (not opaque and source.transparentColor == target.transparentColor
+        and same_palette(source.palettes[1], target.palettes[1])))) then
+    return image:clone()
+  end
+
+  local pc = app.pixelColor
+  local pal = source.palettes[1]
+  local function color_of(value)
+    if indexed then
+      if (value == source.transparentColor and not opaque) or value >= #pal then return nil end
+      return pal:getColor(value)
+    elseif source.colorMode == ColorMode.GRAY then
+      local v = pc.grayaV(value)
+      return Color{ r = v, g = v, b = v, a = pc.grayaA(value) }
+    end
+    return Color{ r = pc.rgbaR(value), g = pc.rgbaG(value), b = pc.rgbaB(value), a = pc.rgbaA(value) }
+  end
+
+  local empty = target.colorMode == ColorMode.INDEXED and target.transparentColor or 0
+  local out = Image(image.width, image.height, target.colorMode)
+  local cache = {}
+  for y = 0, image.height - 1 do
+    for x = 0, image.width - 1 do
+      local value = image:getPixel(x, y)
+      local mapped = cache[value]
+      if mapped == nil then
+        local color = color_of(value)
+        mapped = empty
+        if color and color.alpha > 0 then
+          mapped = color_to_pixel(target, color, target_layer)
+          local shift = indexed_shift(target, color, mapped)
+          if target.colorMode == ColorMode.INDEXED and color.alpha < 255 then
+            -- An index is paint or nothing: the partial alpha is lost, so say so
+            -- even when the colour itself is exact.
+            shift = shift or { to = color_to_hex(color, false), deltaE = 0 }
+            shift.from = color_to_hex(color, true)
+          end
+          if shift and not seen[shift.from] then
+            seen[shift.from] = true
+            report[#report + 1] = shift
+          end
+        end
+        cache[value] = mapped
+      end
+      out:drawPixel(x, y, mapped)
+    end
+  end
+  return out
+end
+
 local function apply_layer_op(s, op, cross_sprite)
   local kind = op.op
   if kind == "create" then
@@ -1699,9 +1798,11 @@ local function apply_layer_op(s, op, cross_sprite)
       newLayer.isVisible = layer.isVisible
 
       local dropped = 0
+      local shifted, seen = {}, {}
       for _, cel in ipairs(layer.cels) do
         if cel.frameNumber <= #target.frames then
-          target:newCel(newLayer, target.frames[cel.frameNumber], cel.image:clone(), cel.position)
+          target:newCel(newLayer, target.frames[cel.frameNumber],
+            image_for_sprite(s, layer, cel.image, target, newLayer, shifted, seen), cel.position)
         else
           dropped = dropped + 1
         end
@@ -1711,6 +1812,7 @@ local function apply_layer_op(s, op, cross_sprite)
         sourceLayer = layer.name, name = name,
         -- '#<id>', not the display name: untitled documents all share "Sprite".
         toSprite = "#" .. tostring(target.id), framesDropped = dropped,
+        colorsSnapped = #shifted > 0 and shifted or nil,
       }
     else
       preserving_site(function() app.layer = layer; app.command.DuplicateLayer() end)
@@ -2413,6 +2515,7 @@ H["transform.apply"] = function(args)
   local layer = find_layer(s, args.layer)
   local frame = find_frame(s, args.frame)
   local changed = 0
+  local shift = nil
 
   transact("AI: " .. op, function()
     if op == "crop_to_content" then
@@ -2487,7 +2590,9 @@ H["transform.apply"] = function(args)
       cel.image = scaled
       changed = scaled.width * scaled.height
     elseif op == "outline" then
-      local value = color_to_pixel(s, hex_to_color(need(args.color, "color")))
+      local color = hex_to_color(need(args.color, "color"))
+      local value = color_to_pixel(s, color, layer)
+      shift = indexed_shift(s, color, value)
       local side = args.side or "outside"
       if side ~= "outside" and side ~= "inside" then
         fault("invalid_args", "transform op 'outline' side must be 'outside' or 'inside'.")
@@ -2547,6 +2652,7 @@ H["transform.apply"] = function(args)
   return {
     sprite = sprite_display_name(s),
     op = op, pixelsChanged = changed,
+    colorsSnapped = shift and { shift } or nil,
     bounds = cel and { x = cel.bounds.x, y = cel.bounds.y, width = cel.bounds.width, height = cel.bounds.height } or nil,
   }
 end
@@ -2682,6 +2788,11 @@ H["recolor.apply"] = function(args)
     if args.clampToPalette ~= false and op ~= "snap" and s.colorMode ~= ColorMode.INDEXED then
       result = snap_color_to_palette(s, result)
     end
+    if s.colorMode == ColorMode.INDEXED and result.alpha > 0 then
+      -- Report the entry the pixels really get, not the one that was asked for.
+      local entry = s.palettes[1]:getColor(color_to_pixel(s, result, layer))
+      result = Color{ r = entry.red, g = entry.green, b = entry.blue, a = 255 }
+    end
     mapping[hex] = result
   end
 
@@ -2693,7 +2804,7 @@ H["recolor.apply"] = function(args)
         if in_scope(x + ox, y + oy) then
           local hex = pixel_to_hex(s, img:getPixel(x, y))
           if hex and mapping[hex] then
-            local value = color_to_pixel(s, mapping[hex])
+            local value = color_to_pixel(s, mapping[hex], layer)
             if value ~= img:getPixel(x, y) then
               out:drawPixel(x, y, value)
               changed = changed + 1

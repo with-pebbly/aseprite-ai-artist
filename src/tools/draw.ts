@@ -231,7 +231,10 @@ export function registerDrawTools(server: McpServer, live: AsepriteLink): void {
         colorsSnapped: z
           .array(z.object({ from: z.string(), to: z.string(), deltaE: z.number() }))
           .optional()
-          .describe("Colours palette-lock moved, and how far. A large ΔE means the palette lacks that colour."),
+          .describe(
+            "Colours palette-lock moved, and how far. A large ΔE means the palette lacks that colour. " +
+              "On an indexed sprite, every colour with no exact opaque entry.",
+          ),
         bounds: z
           .object({ x: z.number().int(), y: z.number().int(), width: z.number().int(), height: z.number().int() })
           .nullish()
@@ -409,6 +412,10 @@ export function registerDrawTools(server: McpServer, live: AsepriteLink): void {
         sprite: z.string(),
         op: z.string(),
         pixelsChanged: z.number().int(),
+        colorsSnapped: z
+          .array(z.object({ from: z.string(), to: z.string(), deltaE: z.number() }))
+          .optional()
+          .describe("Set when 'outline' on an indexed sprite had to use the nearest palette entry."),
         bounds: z
           .object({ x: z.number().int(), y: z.number().int(), width: z.number().int(), height: z.number().int() })
           .nullish(),
