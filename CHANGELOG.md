@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `sprite_manage` op `open` and `reference` load only the file they are given.
+  A numbered name (`1.png` beside `2.png`) used to raise Aseprite's image
+  sequence dialog and hang until someone clicked it; headless, it silently
+  opened every sibling as a frame. Animated files keep all their frames.
+
 ## [0.9.0] — 2026-12-13
 
 ### Added
