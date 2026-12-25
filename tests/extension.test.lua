@@ -2146,6 +2146,89 @@ check("a Background layer still paints with the transparent index", function()
   end)
 end)
 
+check("layer op 'duplicate' with toSprite keeps colours across colour modes and palettes", function()
+  local previous = app.sprite
+  local open = {}
+  local function new(mode)
+    local s = Sprite(4, 1, mode)
+    open[#open + 1] = s
+    return s
+  end
+  local function shownAt(s, layerName, x)
+    local layer
+    for _, l in ipairs(s.layers) do if l.name == layerName then layer = l end end
+    local flat = Image(s.width, s.height, ColorMode.RGB)
+    for _, l in ipairs(s.layers) do l.isVisible = l == layer end
+    flat:drawSprite(s, 1)
+    local pc, v = app.pixelColor, flat:getPixel(x, 0)
+    if pc.rgbaA(v) == 0 then return "empty" end
+    return string.format("#%02x%02x%02x/%d", pc.rgbaR(v), pc.rgbaG(v), pc.rgbaB(v), pc.rgbaA(v))
+  end
+  local function duplicate(from, to)
+    return call("layer.apply", { sprite = "#" .. from.id, op = "duplicate",
+      name = from.layers[1].name, toSprite = "#" .. to.id }).duplicated[1]
+  end
+
+  local ok, err = pcall(function()
+    local source = new(ColorMode.INDEXED)
+    app.sprite = source
+    setIndexedPalette(source, true)
+    drawPixel("#ff0000", 1)
+    drawPixel("#000000", 2)
+
+    local rgb = new(ColorMode.RGB)
+    local copy = duplicate(source, rgb)
+    assertEq(shownAt(rgb, copy.name, 0), "empty", "indexed to RGB, transparent")
+    assertEq(shownAt(rgb, copy.name, 1), "#ff0000/255", "indexed to RGB, red")
+    assertEq(shownAt(rgb, copy.name, 2), "#000000/255", "indexed to RGB, black")
+    assert(copy.colorsSnapped == nil, "an exact copy reported shifted colours")
+
+    -- Same colours, other slots; and no opaque black, only #282828.
+    local reordered = new(ColorMode.INDEXED)
+    setIndexedPalette(reordered, false)
+    local pal = Palette(reordered.palettes[1])
+    pal:setColor(1, Color{ r = 0, g = 0, b = 255 })
+    pal:setColor(3, Color{ r = 255, g = 0, b = 0 })
+    reordered:setPalette(pal)
+    copy = duplicate(source, reordered)
+    assertEq(shownAt(reordered, copy.name, 0), "empty", "between palettes, transparent")
+    assertEq(shownAt(reordered, copy.name, 1), "#ff0000/255", "between palettes, red")
+    assertEq(shownAt(reordered, copy.name, 2), "#282828/255", "between palettes, black")
+    assertEq(#copy.colorsSnapped, 1, "between palettes, reports")
+
+    -- And back: RGB into an indexed sprite.
+    local back = new(ColorMode.INDEXED)
+    setIndexedPalette(back, true)
+    app.sprite = rgb
+    call("draw.batch", { layer = rgb.layers[1].name, frame = 1, paletteLock = false,
+      ops = { { kind = "pixels", color = "#0000ff", points = { { x = 3, y = 0 } } } } })
+    copy = duplicate(rgb, back)
+    assertEq(shownAt(back, copy.name, 0), "empty", "RGB to indexed, transparent")
+    assertEq(shownAt(back, copy.name, 3), "#0000ff/255", "RGB to indexed, blue")
+    assert(copy.colorsSnapped == nil, "RGB to indexed reported exact colours")
+
+    rgb.layers[1]:cel(1).image:drawPixel(3 - rgb.layers[1]:cel(1).position.x, 0,
+      app.pixelColor.rgba(0, 0, 255, 128))
+    copy = duplicate(rgb, back)
+    assertEq(copy.colorsSnapped and copy.colorsSnapped[1].from, "#0000ff80", "lost alpha is reported; from")
+
+    -- On a Background layer index 0 is paint, not a hole.
+    app.sprite = source
+    app.layer = source.layers[1]
+    app.command.BackgroundFromLayer()
+    assert(source.layers[1].isBackground, "test setup: the layer is not a Background")
+    drawPixel("#000000", 0)
+    assertEq(indexAt(source, 0, 0), 0, "test setup: black on a Background; index")
+    local fromBackground = new(ColorMode.RGB)
+    copy = duplicate(source, fromBackground)
+    assertEq(shownAt(fromBackground, copy.name, 0), "#000000/255", "Background index 0")
+  end)
+
+  for _, s in ipairs(open) do pcall(function() s:close() end) end
+  if previous then pcall(function() app.sprite = previous end) end
+  if not ok then error(err, 0) end
+end)
+
 sprite:close()
 
 print("")
