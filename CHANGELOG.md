@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Painting on an indexed sprite no longer picks the transparent index. Its RGB
+  is usually black, so `draw`, `recolor` and `transform` op `outline` with
+  `#000000` erased pixels and reported success. Background layers, where that
+  index is an ordinary colour, still use it.
+- On indexed sprites, `draw` and `outline` list in `colorsSnapped` every colour
+  the palette could not hold exactly, and `recolor`'s `mapping` names the entry
+  the pixels really got.
+
 ## [0.9.0] — 2026-12-13
 
 ### Added
