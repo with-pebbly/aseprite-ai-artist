@@ -99,6 +99,10 @@ export function registerStructureTools(server: McpServer, live: AsepriteLink): v
               name: z.string().describe("Name it got in the target sprite; suffixed on a name clash."),
               toSprite: z.string().describe("Target as '#<id>' — stable even when several documents share a name."),
               framesDropped: z.number().int().describe("Cels whose frame index exceeded the target's frame count."),
+              colorsSnapped: z
+                .array(z.object({ from: z.string(), to: z.string(), deltaE: z.number() }))
+                .optional()
+                .describe("What an indexed target could not hold, and the entry used instead. An 8-digit `from` lost its partial alpha."),
             }),
           )
           .optional()

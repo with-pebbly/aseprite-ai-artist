@@ -100,7 +100,7 @@ default width. One font ships: `pixel5x7`, hand-drawn ASCII 32–126, CC0.
 
 | Tool | Ops | Notes |
 |------|-----|-------|
-| `layer` | `list` `create` `rename` `delete` `reorder` `set` `group` `ungroup` `merge` `duplicate` `activate` | Accepts a `batch` array. `duplicate` takes an optional `toSprite` to copy a layer's cels into another OPEN sprite by frame index; frames past the target's frame count are dropped and reported. |
+| `layer` | `list` `create` `rename` `delete` `reorder` `set` `group` `ungroup` `merge` `duplicate` `activate` | Accepts a `batch` array. `duplicate` takes an optional `toSprite` to copy a layer's cels into another OPEN sprite by frame index; frames past the target's frame count are dropped and reported. Colours are converted when the two sprites differ in colour mode or palette, and any an indexed target lacks are reported. |
 | `frame` | `list` `add` `duplicate` `delete` `set_duration` `activate` `reorder` | `durations` sets a whole cycle's timing at once. |
 | `tag` | `list` `create` `update` `delete` | Untagged animation frames are unusable by an engine. |
 | `cel` | `list` `create` `clear` `delete` `move` `copy` `link` `unlink` `set` `tween` `oscillate` | `move` shifts a limb without redrawing it. `tween` interpolates position or opacity between two frames with an easing curve (`linear` `ease_in` `ease_out` `ease_in_out` `smoothstep`); `oscillate` adds a sinusoidal position offset (`amplitudeX`/`amplitudeY`, `period`, `phase`) over a frame range. Both fill in any missing in-between cels from the start cel, in one transaction. |
