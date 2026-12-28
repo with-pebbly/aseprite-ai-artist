@@ -6,24 +6,27 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.9.1] — 2026-12-28
+
 ### Fixed
 
 - `sprite_manage` op `open` and `reference` load only the file they are given.
   A numbered name (`1.png` beside `2.png`) used to raise Aseprite's image
   sequence dialog and hang until someone clicked it; headless, it silently
-  opened every sibling as a frame. Animated files keep all their frames.
+  opened every sibling as a frame. Animated files keep all their frames;
+  numbered stills no longer open as one animation (#19, thanks @gamaerry).
 - Painting on an indexed sprite no longer picks the transparent index. Its RGB
   is usually black, so `draw`, `recolor` and `transform` op `outline` with
   `#000000` erased pixels and reported success. Background layers, where that
-  index is an ordinary colour, still use it.
+  index is an ordinary colour, still use it (#20, thanks @gamaerry).
 - On indexed sprites, `draw` and `outline` list in `colorsSnapped` every colour
   the palette could not hold exactly, and `recolor`'s `mapping` names the entry
-  the pixels really got.
+  the pixels really got (#20).
 - `layer` op `duplicate` with `toSprite` keeps its colours when the sprites
   differ in colour mode or palette. It copied raw pixel values, so indexed art
   arrived in an RGB sprite as near-invisible garbage and in another palette as
-  other colours. What an indexed target cannot hold, partial
-  alpha included, comes back in `colorsSnapped`.
+  other colours. What an indexed target cannot hold, partial alpha included,
+  comes back in `colorsSnapped` (#21, thanks @gamaerry).
 
 ## [0.9.0] — 2026-12-13
 
