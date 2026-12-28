@@ -8,6 +8,10 @@ All notable changes to this project are documented here. Format follows
 
 ### Fixed
 
+- `sprite_manage` op `open` and `reference` load only the file they are given.
+  A numbered name (`1.png` beside `2.png`) used to raise Aseprite's image
+  sequence dialog and hang until someone clicked it; headless, it silently
+  opened every sibling as a frame. Animated files keep all their frames.
 - Painting on an indexed sprite no longer picks the transparent index. Its RGB
   is usually black, so `draw`, `recolor` and `transform` op `outline` with
   `#000000` erased pixels and reported success. Background layers, where that
