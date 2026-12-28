@@ -1681,6 +1681,73 @@ local function layer_name_taken(sprite, name)
   return false
 end
 
+local function same_palette(a, b)
+  if #a ~= #b then return false end
+  for i = 0, #a - 1 do
+    if a:getColor(i).rgbaPixel ~= b:getColor(i).rgbaPixel then return false end
+  end
+  return true
+end
+
+-- A cel image from `layer`, as pixels that look the same on `target_layer` of
+-- another sprite. Raw values only carry over when both sprites read them the
+-- same way: an index means whatever the palette says, and in RGB it is a
+-- near-invisible colour. Colours an indexed target lacks go into `report`.
+local function image_for_sprite(source, layer, image, target, target_layer, report, seen)
+  local indexed = source.colorMode == ColorMode.INDEXED
+  -- On a Background layer the transparent index is an opaque colour.
+  local opaque = indexed and layer.isBackground
+  if layer.isTilemap or (source.colorMode == target.colorMode and (not indexed or
+      (not opaque and source.transparentColor == target.transparentColor
+        and same_palette(source.palettes[1], target.palettes[1])))) then
+    return image:clone()
+  end
+
+  local pc = app.pixelColor
+  local pal = source.palettes[1]
+  local function color_of(value)
+    if indexed then
+      if (value == source.transparentColor and not opaque) or value >= #pal then return nil end
+      return pal:getColor(value)
+    elseif source.colorMode == ColorMode.GRAY then
+      local v = pc.grayaV(value)
+      return Color{ r = v, g = v, b = v, a = pc.grayaA(value) }
+    end
+    return Color{ r = pc.rgbaR(value), g = pc.rgbaG(value), b = pc.rgbaB(value), a = pc.rgbaA(value) }
+  end
+
+  local empty = target.colorMode == ColorMode.INDEXED and target.transparentColor or 0
+  local out = Image(image.width, image.height, target.colorMode)
+  local cache = {}
+  for y = 0, image.height - 1 do
+    for x = 0, image.width - 1 do
+      local value = image:getPixel(x, y)
+      local mapped = cache[value]
+      if mapped == nil then
+        local color = color_of(value)
+        mapped = empty
+        if color and color.alpha > 0 then
+          mapped = color_to_pixel(target, color, target_layer)
+          local shift = indexed_shift(target, color, mapped)
+          if target.colorMode == ColorMode.INDEXED and color.alpha < 255 then
+            -- An index is paint or nothing: the partial alpha is lost, so say so
+            -- even when the colour itself is exact.
+            shift = shift or { to = color_to_hex(color, false), deltaE = 0 }
+            shift.from = color_to_hex(color, true)
+          end
+          if shift and not seen[shift.from] then
+            seen[shift.from] = true
+            report[#report + 1] = shift
+          end
+        end
+        cache[value] = mapped
+      end
+      out:drawPixel(x, y, mapped)
+    end
+  end
+  return out
+end
+
 local function apply_layer_op(s, op, cross_sprite)
   local kind = op.op
   if kind == "create" then
@@ -1731,9 +1798,11 @@ local function apply_layer_op(s, op, cross_sprite)
       newLayer.isVisible = layer.isVisible
 
       local dropped = 0
+      local shifted, seen = {}, {}
       for _, cel in ipairs(layer.cels) do
         if cel.frameNumber <= #target.frames then
-          target:newCel(newLayer, target.frames[cel.frameNumber], cel.image:clone(), cel.position)
+          target:newCel(newLayer, target.frames[cel.frameNumber],
+            image_for_sprite(s, layer, cel.image, target, newLayer, shifted, seen), cel.position)
         else
           dropped = dropped + 1
         end
@@ -1743,6 +1812,7 @@ local function apply_layer_op(s, op, cross_sprite)
         sourceLayer = layer.name, name = name,
         -- '#<id>', not the display name: untitled documents all share "Sprite".
         toSprite = "#" .. tostring(target.id), framesDropped = dropped,
+        colorsSnapped = #shifted > 0 and shifted or nil,
       }
     else
       preserving_site(function() app.layer = layer; app.command.DuplicateLayer() end)
